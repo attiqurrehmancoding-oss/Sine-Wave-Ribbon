@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sine Wave Ribbon</title>
+    <style>
+        :root {
+            --bg-base: #04030a;
+            --panel-bg: rgba(10, 8, 20, 0.35);
+            --accent-cyan: #00f2fe;
+            --accent-pink: #ff007f;
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            font-family: var(--font-family);
+            display: flex;
+            justify-content: center;
+        }
+
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Stealth Top-Notch Control Bar (Hover to Expand) */
+        .stealth-console {
+            position: fixed;
+            top: 20px;
+            z-index: 10;
+            background: var(--panel-bg);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 30px;
+            padding: 10px 25px;
+            width: 260px;
+            height: 45px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5),
+                        0 0 30px rgba(0, 242, 254, 0.02);
+            transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+            cursor: pointer;
+        }
+
+        /* Indicator line at the top */
+        .stealth-console::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 30%;
+            width: 40%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent-cyan), var(--accent-pink), transparent);
+        }
+
+        .console-trigger-text {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            line-height: 25px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: opacity 0.3s ease;
+        }
+
+        .console-content {
+            width: 100%;
+            margin-top: 25px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        /* Expanded State on Hover */
+        .stealth-console:hover {
+            width: 650px;
+            height: 130px;
+            border-radius: 20px;
+            background: rgba(12, 10, 24, 0.65);
+            padding: 20px 30px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.7),
+                        0 0 50px rgba(255, 0, 127, 0.05);
+        }
+
+        .stealth-console:hover .console-trigger-text {
+            opacity: 0;
+            height: 0;
+            overflow: hidden;
+        }
+
+        .stealth-console:hover .console-content {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Horizontal Layout for Sliders */
+        .sliders-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .control-label span.val-display {
+            color: var(--accent-cyan);
+            font-family: monospace;
+        }
+
+        /* Minimalist Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 0 8px var(--accent-cyan);
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.4);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="waveCanvas"></canvas>
+
+    <div class="stealth-console">
+        <div class="console-trigger-text">
+            <span>🎛️ WAVE CONTROL PANEL</span>
+        </div>
+        
+        <div class="console-content">
+            <div class="sliders-grid">
+                
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Amplitude</span>
+                        <span class="val-display" id="ampVal">120px</span>
+                    </div>
+                    <input type="range" id="amplitude" min="30" max="280" value="120">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Frequency</span>
+                        <span class="val-display" id="freqVal">0.006</span>
+                    </div>
+                    <input type="range" id="frequency" min="0.002" max="0.025" step="0.001" value="0.006">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Velocity</span>
+                        <span class="val-display" id="speedVal">0.02</span>
+                    </div>
+                    <input type="range" id="speed" min="0.005" max="0.06" step="0.002" value="0.02">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Complexity</span>
+                        <span class="val-display" id="compVal">4 Lyr</span>
+                    </div>
+                    <input type="range" id="complexity" min="2" max="5" step="1" value="4">
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('waveCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let settings = {
+            amplitude: 120,
+            frequency: 0.006,
+            speed: 0.02,
+            complexity: 4
+        };
+
+        let time = 0;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        const waveTemplates = [
+            { ampMult: 1.0,  freqMult: 1.0,  phase: 0,            color: '#00f2fe', width: 2.2, baseAlpha: 0.55 },
+            { ampMult: 0.75, freqMult: 1.4,  phase: Math.PI / 3,  color: '#ff007f', width: 1.8, baseAlpha: 0.45 },
+            { ampMult: 1.25, freqMult: 0.7,  phase: -Math.PI / 4, color: '#9d4edd', width: 1.2, baseAlpha: 0.40 },
+            { ampMult: 0.50, freqMult: 2.0,  phase: Math.PI,      color: '#ffb000', width: 1.0, baseAlpha: 0.35 },
+            { ampMult: 0.90, freqMult: 1.1,  phase: Math.PI / 1.5,color: '#00ff66', width: 1.2, baseAlpha: 0.30 }
+        ];
+
+        function drawRibbonWave(wave) {
+            ctx.beginPath();
+            ctx.lineWidth = wave.width;
+            ctx.strokeStyle = wave.color;
+            ctx.globalAlpha = wave.baseAlpha;
+
+            ctx.shadowBlur = 6;
+            ctx.shadowColor = wave.color;
+
+            for (let x = 0; x < canvas.width; x++) {
+                const secondaryModulation = Math.sin(time * 0.002 + x * 0.001) * 12;
+                const y = (canvas.height / 2) + 
+                          (wave.ampMult * settings.amplitude + secondaryModulation) * Math.sin((wave.freqMult * settings.frequency * x) + wave.phase + (time * settings.speed));
+
+                if (x === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(4, 3, 10, 0.09)'; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.globalCompositeOperation = 'screen'; 
+
+            for (let i = 0; i < settings.complexity; i++) {
+                drawRibbonWave(waveTemplates[i]);
+            }
+
+            ctx.globalCompositeOperation = 'source-over'; 
+            
+            time += 1;
+            requestAnimationFrame(animate);
+        }
+
+        const bindControl = (id, prop, unit = '') => {
+            const el = document.getElementById(id);
+            const display = document.getElementById(id + 'Val');
+            el.addEventListener('input', (e) => {
+                let val = parseFloat(e.target.value);
+                settings[prop] = val;
+                display.innerText = val + unit;
+            });
+        };
+
+        bindControl('amplitude', 'amplitude', 'px');
+        bindControl('frequency', 'frequency');
+        bindControl('speed', 'speed');
+        bindControl('complexity', 'complexity', ' Lyr');
+
+        animate();
+    </script>
+</body>
+</html>
